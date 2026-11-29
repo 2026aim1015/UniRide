@@ -1,11 +1,17 @@
 
 import { useState, type FormEvent } from 'react'
-import { Bike, Mail, LockKeyhole, UserRound, ArrowRight } from 'lucide-react'
+import { Bike, Mail, LockKeyhole, UserRound, ArrowRight, Ticket } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { guestApi } from '../services/guestApi'
 import './AuthPage.css'
 
-// Optional: only allow one email domain (example: iitrpr.ac.in). Leave empty to allow any email.
-const ALLOWED_DOMAIN = (import.meta.env.VITE_ALLOWED_EMAIL_DOMAIN ?? '').trim().toLowerCase()
+// The institute email domain (example: iitrpr.ac.in). Emails on it sign up normally and never expire.
+// Any other email is a GUEST: it needs an invitation code from an admin and gets temporary access.
+// Leave empty to turn guest mode off (everyone signs up normally). The backend enforces the same rule.
+const ALLOWED_DOMAIN = (import.meta.env.VITE_ALLOWED_EMAIL_DOMAIN ?? '').trim().toLowerCase().replace(/^@/, '')
+
+const isOutsiderEmail = (email: string) =>
+  ALLOWED_DOMAIN !== '' && email.includes('@') && !email.endsWith('@' + ALLOWED_DOMAIN)
 
 type Mode = 'login' | 'signup' | 'forgot'
 
@@ -24,6 +30,7 @@ export default function AuthPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [inviteCode, setInviteCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -37,16 +44,22 @@ export default function AuthPage() {
     const cleanEmail = email.trim().toLowerCase()
 
     try {
-      if (mode !== 'login' && ALLOWED_DOMAIN && !cleanEmail.endsWith('@' + ALLOWED_DOMAIN)) {
-        throw new Error(`Please use your @${ALLOWED_DOMAIN} email address.`)
-      }
-
       if (mode === 'signup') {
+        // Guests (emails outside the institute domain) must have a valid invitation code.
+        const guest = isOutsiderEmail(cleanEmail)
+        const code = inviteCode.trim()
+        let guestDays: number | null = null
+        if (guest) {
+          if (!code) throw new Error('Guests need an invitation code. Ask a UniRide administrator for one.')
+          // Check the code first, so a wrong code is reported before any account is created.
+          guestDays = (await guestApi.checkCode(cleanEmail, code)).duration_days
+        }
+
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
           options: {
-            data: { full_name: name.trim() },
+            data: guest ? { full_name: name.trim(), invite_code: code } : { full_name: name.trim() },
             emailRedirectTo: window.location.origin,
           },
         })
@@ -57,10 +70,13 @@ export default function AuthPage() {
           throw new Error('This email already has an account. Please sign in.')
         }
 
+        const guestNote = guestDays
+          ? ` Your guest access lasts ${guestDays} day${guestDays === 1 ? '' : 's'} from your first sign-in.`
+          : ''
         setMessage(
-          data.session
+          (data.session
             ? 'Account created successfully!'
-            : 'Account created. Check your email and click the confirmation link, then sign in.'
+            : 'Account created. Check your email and click the confirmation link, then sign in.') + guestNote
         )
       } else if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
@@ -78,6 +94,12 @@ export default function AuthPage() {
       setLoading(false)
     }
   }
+
+  // Show the invitation-code box once the typed email is clearly not an institute email.
+  const typedEmail = email.trim().toLowerCase()
+  const typedDomain = typedEmail.split('@')[1] ?? ''
+  const showCodeField =
+    mode === 'signup' && isOutsiderEmail(typedEmail) && !ALLOWED_DOMAIN.startsWith(typedDomain)
 
   function changeMode(next: Mode) {
     setMode(next)
@@ -185,7 +207,7 @@ export default function AuthPage() {
             )}
 
             <label>
-              Institute email
+              Email
               <span className="auth-input">
                 <Mail size={18} />
                 <input
@@ -198,6 +220,30 @@ export default function AuthPage() {
                 />
               </span>
             </label>
+
+            {mode === 'signup' && ALLOWED_DOMAIN && !showCodeField && (
+              <p className="auth-hint">IIT Ropar students and staff: use your @{ALLOWED_DOMAIN} email. Guests: use any email and an invitation code.</p>
+            )}
+
+            {showCodeField && (
+              <label>
+                Guest invitation code
+                <span className="auth-input">
+                  <Ticket size={18} />
+                  <input
+                    value={inviteCode}
+                    onChange={e => setInviteCode(e.target.value)}
+                    placeholder="GUEST-XXXX-XXXX-XXXX"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    required
+                    maxLength={40}
+                  />
+                </span>
+                <span className="auth-hint">You are signing up as a guest. Get this code from a UniRide administrator. Guest access is temporary.</span>
+              </label>
+            )}
 
             {mode !== 'forgot' && <label>
               Password

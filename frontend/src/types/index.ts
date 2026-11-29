@@ -40,6 +40,10 @@ export interface UserProfile {
   role: AppRole
   account_status: 'active' | 'suspended'
   created_at: string
+  email?: string | null
+  /** 'guest' = temporary access that ends at expires_at. IIT Ropar users are 'institutional' and never expire. */
+  user_type?: 'institutional' | 'guest'
+  expires_at?: string | null
 }
 
 export interface RideCoordinates {

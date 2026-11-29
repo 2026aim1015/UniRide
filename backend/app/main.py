@@ -5,7 +5,7 @@ from app.config import get_settings
 from app.database import Base, engine
 from app import models  # noqa: F401 - register all SQLAlchemy models
 from app.ratelimit import RateLimitMiddleware
-from app.routers import profiles, bicycles, zones, rides, reports, maintenance, hardware, location_events
+from app.routers import profiles, bicycles, zones, rides, reports, maintenance, hardware, location_events, guest_access
 
 settings = get_settings()
 
@@ -27,5 +27,5 @@ def health():
     return {"status": "ok", "service": "UniRide API", "schema_version": "revised"}
 
 for router in (profiles.router, bicycles.router, zones.router, rides.router, reports.router,
-               maintenance.router, hardware.router, location_events.router):
+               maintenance.router, hardware.router, location_events.router, guest_access.router):
     app.include_router(router, prefix=settings.api_v1_prefix)

@@ -11,3 +11,4 @@ ALTER TABLE public.problem_reports      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.maintenance_records  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ride_location_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.guest_invitations     ENABLE ROW LEVEL SECURITY;

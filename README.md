@@ -72,7 +72,7 @@ Sign up normally, then run `backend/scripts/promote_admin.sql` in the Supabase S
 | `AUTO_CREATE_TABLES` | Keep `false`; tables are managed by Alembic |
 | `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_WRITE_PER_MINUTE` | Per-client limits (default 240 / 60; `0` disables) |
 
-**Frontend (`frontend/.env.local`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL`, optional `VITE_ALLOWED_EMAIL_DOMAIN`.
+**Frontend (`frontend/.env.local`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL`, `VITE_ALLOWED_EMAIL_DOMAIN=iitrpr.ac.in` (institute domain; other emails sign up as guests with an invitation code, see `docs/GUEST_ACCESS.md`).
 
 ## Database migrations (Alembic)
 

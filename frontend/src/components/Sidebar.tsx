@@ -1,4 +1,4 @@
-   import { Bike, CircleHelp, Clock3, Hammer, LayoutDashboard, LogOut, MapPin, UserRound, Wrench, X } from 'lucide-react'
+   import { Bike, CircleHelp, Clock3, Hammer, LayoutDashboard, LogOut, MapPin, Ticket, UserRound, Wrench, X } from 'lucide-react'
 import type { AppRole } from '../types'
 
 export type Page =
@@ -12,6 +12,7 @@ export type Page =
   | 'adminZones'
   | 'adminMaintenance'
   | 'adminRides'
+  | 'adminGuests'
 
 interface Props {
   role: AppRole
@@ -20,6 +21,7 @@ interface Props {
   onRoleChange: (role: AppRole) => void
   canSwitchRole: boolean
   userName: string
+  accountLabel?: string
   onSignOut: () => void
   mobileOpen: boolean
   onClose: () => void
@@ -29,7 +31,7 @@ function initials(name: string) {
   return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'U'
 }
 
-export function Sidebar({ role, page, onNavigate, onRoleChange, canSwitchRole, userName, onSignOut, mobileOpen, onClose }: Props) {
+export function Sidebar({ role, page, onNavigate, onRoleChange, canSwitchRole, userName, accountLabel, onSignOut, mobileOpen, onClose }: Props) {
   const studentItems: { id: Page; label: string; icon: typeof Bike }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bicycles', label: 'Find bicycles', icon: Bike },
@@ -44,6 +46,7 @@ export function Sidebar({ role, page, onNavigate, onRoleChange, canSwitchRole, u
     { id: 'adminReports', label: 'Reported issues', icon: Wrench },
        { id: 'adminMaintenance', label: 'Maintenance', icon: Hammer },
        { id: 'adminRides', label: 'Ride records', icon: Clock3 },
+       { id: 'adminGuests', label: 'Guest access', icon: Ticket },
    
   ]
   const items = role === 'student' ? studentItems : adminItems
@@ -71,7 +74,7 @@ export function Sidebar({ role, page, onNavigate, onRoleChange, canSwitchRole, u
         </button>}
         <div className="user-mini">
           <div className="avatar">{initials(userName)}</div>
-          <div className="user-mini-text"><strong>{userName}</strong><span>{canSwitchRole ? 'Administrator' : 'Student account'}</span></div>
+          <div className="user-mini-text"><strong>{userName}</strong><span>{canSwitchRole ? 'Administrator' : accountLabel || 'Student account'}</span></div>
           <button type="button" className="icon-button" onClick={onSignOut} aria-label="Sign out" title="Sign out"><LogOut size={17} className="logout-icon" /></button>
         </div>
       </div>

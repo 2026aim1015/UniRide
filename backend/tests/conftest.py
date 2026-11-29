@@ -7,3 +7,4 @@ import os
 _test_url = os.environ.get("TEST_DATABASE_URL")
 os.environ["DATABASE_URL"] = _test_url or "postgresql+psycopg://user:pass@localhost/uniride_unused"
 os.environ["RATE_LIMIT_PER_MINUTE"] = "0"  # the rate limiter has its own tests
+os.environ["SMTP_HOST"] = ""  # tests must never send real email, even if backend/.env has SMTP settings

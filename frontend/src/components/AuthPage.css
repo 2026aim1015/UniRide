@@ -321,3 +321,11 @@
   cursor: pointer;
   text-decoration: underline;
 }
+
+.auth-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5b6f67;
+  font-weight: 400;
+}

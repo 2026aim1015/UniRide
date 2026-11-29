@@ -14,12 +14,40 @@ class Profile(Base):
     __table_args__ = (
         CheckConstraint("role IN ('student', 'admin')", name="ck_profiles_role"),
         CheckConstraint("account_status IN ('active', 'suspended')", name="ck_profiles_account_status"),
+        CheckConstraint("user_type IN ('institutional', 'guest')", name="ck_profiles_user_type"),
+        CheckConstraint("user_type <> 'guest' OR expires_at IS NOT NULL", name="ck_profiles_guest_has_expiry"),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     full_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     roll_number: Mapped[str | None] = mapped_column(Text, unique=True, nullable=True)
     role: Mapped[str] = mapped_column(Text, nullable=False, default="student", server_default="student")
     account_status: Mapped[str] = mapped_column(Text, nullable=False, default="active", server_default="active")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # Guest access. Institute users: user_type="institutional", expires_at=NULL (never expires).
+    email: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_type: Mapped[str] = mapped_column(Text, nullable=False, default="institutional", server_default="institutional")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
+
+class GuestInvitation(Base):
+    __tablename__ = "guest_invitations"
+    __table_args__ = (
+        CheckConstraint("duration_days > 0", name="ck_guest_invitations_duration"),
+        CheckConstraint("max_uses > 0", name="ck_guest_invitations_max_uses"),
+        CheckConstraint("used_count >= 0 AND used_count <= max_uses", name="ck_guest_invitations_used_count"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # Only a hash of the code is stored; the plain code is shown to the admin once, at creation.
+    code_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    code_hint: Mapped[str] = mapped_column(Text, nullable=False)  # last 4 characters, so admins can tell codes apart
+    email: Mapped[str | None] = mapped_column(Text, nullable=True)  # NULL = any email may use it
+    duration_days: Mapped[int] = mapped_column(Integer, nullable=False)  # access length, counted from redemption
+    max_uses: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    used_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)  # last moment the code can be redeemed
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 class ParkingZone(Base):

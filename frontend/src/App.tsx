@@ -14,11 +14,13 @@ import ZonesPage from './components/admin/ZonesPage'
 import BicyclesPage from './components/admin/BicyclesPage'
 import { Topbar } from './components/Topbar'
 import { BicycleCard } from './components/BicycleCard'
-import { api, formatDistanceMeters, pathLengthMeters } from './services/api'
+import { api, ApiError, formatDistanceMeters, pathLengthMeters } from './services/api'
 import { adminApi, type AdminBicycle } from './services/adminApi'
 import RideRouteMap from './components/RideRouteMap'
 import type { AppRole, Bicycle, BicycleStatus, ParkingZoneInfo, ProblemReport, Ride, RideCoordinates, UserProfile } from './types'
 import ResetPasswordPage from './components/ResetPasswordPage'
+import AccessEndedPage from './components/AccessEndedPage'
+import GuestAccessPage from './components/admin/GuestAccessPage'
 import InteractiveCampusMap from "./components/InteractiveCampusMap";
 import QRScanner from "./components/QRScanner";
 import './styles/Homepagebikes.css'
@@ -70,6 +72,7 @@ const pageMeta: Record<Page, { title: string; subtitle: string }> = {
   adminZones: { title: 'Parking zones', subtitle: 'Manage campus parking and ride return zones.' },
   adminMaintenance: { title: 'Maintenance', subtitle: 'Repair bicycles and bring them back into service.' },
   adminRides: { title: 'Ride records', subtitle: 'See every ride taken on campus.' },
+  adminGuests: { title: 'Guest access', subtitle: 'Invite visitors and manage their temporary access.' },
 }
 
 function Modal({ children, onClose }: { children: ReactNode; onClose: () => void }) {
@@ -527,10 +530,13 @@ const submitReport = async (e: FormEvent) => {
   const renderAdminReports = () => <div className="content-stack"><section className="page-intro-card report-admin-intro"><div><div className="eyebrow"><WrenchIcon /> FLEET CARE</div><h2>Fix the little things.<br /><span>Keep rides rolling.</span></h2><p>Review reported issues and track the next action.</p></div><div className="intro-illustration"><ShieldCheck size={78} strokeWidth={1.1} /></div></section><div className="report-status-grid"><div className="report-status-card"><span>Open</span><strong>{reports.filter(r => r.status === 'Open').length}</strong><div className="status-track open-track" /></div><div className="report-status-card"><span>In progress</span><strong>{reports.filter(r => r.status === 'In progress').length}</strong><div className="status-track progress-track" /></div><div className="report-status-card"><span>Resolved</span><strong>{reports.filter(r => r.status === 'Resolved').length}</strong><div className="status-track resolved-track" /></div><div className="report-status-card"><span>Rejected</span><strong>{reports.filter(r => r.status === 'Rejected').length}</strong><div className="status-track rejected-track" /></div></div><section className="panel history-panel"><div className="panel-heading"><div><h3>Issue reports</h3><p>Review bicycle issues from around campus.</p></div><span className="map-live-pill">{reports.length} REPORTS</span></div><div className="report-list">{reports.length === 0 && <p className="muted-text" style={{ padding: '0 20px 20px' }}>No reports yet.</p>}{reports.map(r => <div className="admin-report-row" key={r.id}><div className={`report-symbol ${r.status.toLowerCase().replace(' ', '-')}`}><WrenchIcon /></div><div className="admin-report-main"><strong>{bikeLabel(r.bicycleId)} · {r.issue}</strong><span>{r.description || 'No description'}</span><span>{r.reportedAt}</span><small>Report ID {r.id}</small></div><select aria-label={`Status for ${r.id}`} value={r.status} onChange={e => void changeReportStatus(r.id, e.target.value as ProblemReport['status'])}><option>Open</option><option>In progress</option><option>Resolved</option><option>Rejected</option></select>{(r.status === 'Open' || r.status === 'In progress') && <button className="button button-outline" onClick={() => void sendToMaintenance(r)}><WrenchIcon /> Send to maintenance</button>}</div>)}</div></section></div>
 
   return <div className="app-shell">
-    <Sidebar role={role} page={page} onNavigate={navigate} canSwitchRole={profile.role === 'admin'} userName={profile.full_name || 'UniRide user'} onSignOut={onSignOut} onRoleChange={r => { if (profile.role !== 'admin') return; setRole(r); setPage('overview'); setToast(`Previewing ${r} interface.`) }} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
+    <Sidebar role={role} page={page} onNavigate={navigate} canSwitchRole={profile.role === 'admin'} userName={profile.full_name || 'UniRide user'} accountLabel={profile.user_type === 'guest' ? 'Guest account' : undefined} onSignOut={onSignOut} onRoleChange={r => { if (profile.role !== 'admin') return; setRole(r); setPage('overview'); setToast(`Previewing ${r} interface.`) }} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
     <main className="main-area">
-      <Topbar title={title.title} subtitle={title.subtitle} userName={profile.full_name || 'UniRide user'} roleLabel={profile.role === 'admin' ? 'Admin' : 'Student'} onMenu={() => setMobileOpen(true)} onSignOut={onSignOut} reports={reports} onOpenReports={() => navigate('adminReports')} onSearch={value => { setSearch(value); if (value) setPage(role === 'admin' ? 'adminBicycles' : 'bicycles') }} />
+      <Topbar title={title.title} subtitle={title.subtitle} userName={profile.full_name || 'UniRide user'} roleLabel={profile.role === 'admin' ? 'Admin' : profile.user_type === 'guest' ? 'Guest' : 'Student'} onMenu={() => setMobileOpen(true)} onSignOut={onSignOut} reports={reports} onOpenReports={() => navigate('adminReports')} onSearch={value => { setSearch(value); if (value) setPage(role === 'admin' ? 'adminBicycles' : 'bicycles') }} />
       <div className="main-content">
+        {profile.user_type === 'guest' && profile.expires_at && (
+          <div className="guest-banner">Guest access · ends {new Date(profile.expires_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+        )}
         <div className="breadcrumb"><span>UniRide</span><ChevronRight size={13} /><strong>{role === 'admin' && page === 'overview' ? 'Admin dashboard' : title.title}</strong><span className="breadcrumb-spacer" /><span className="today-label"><CalendarDays size={14} /> {todayLabel}</span></div>
         {page === 'overview' && renderOverview()}
         {page === 'bicycles' && renderBicycles()}
@@ -542,6 +548,7 @@ const submitReport = async (e: FormEvent) => {
         {page === 'adminZones' && role === 'admin' && <ZonesPage />}
         {page === 'adminMaintenance' && role === 'admin' && <MaintenancePage />}
         {page === 'adminRides' && role === 'admin' && <RidesPage />}
+        {page === 'adminGuests' && role === 'admin' && <GuestAccessPage />}
         <footer className="app-footer"><div className="footer-brand"><Bike size={18} /> UniRide<span>.</span></div><span>Made for a greener campus · IIT Ropar</span></footer>
       </div>
     </main>
@@ -574,6 +581,7 @@ export default function App() {
   const [recovering, setRecovering] = useState(false)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [profileError, setProfileError] = useState('')
+  const [accessDenied, setAccessDenied] = useState(false) // server said 403: expired guest, no invitation, or suspended
 
   useEffect(() => {
     let mounted = true
@@ -605,13 +613,19 @@ export default function App() {
     if (!userId) {
       setProfile(null)
       setProfileError('')
+      setAccessDenied(false)
       return
     }
     let cancelled = false
     setProfileError('')
+    setAccessDenied(false)
     api.getMe()
       .then(p => { if (!cancelled) setProfile(p) })
-      .catch(err => { if (!cancelled) setProfileError(err instanceof Error ? err.message : 'Could not load your profile.') })
+      .catch(err => {
+        if (cancelled) return
+        setAccessDenied(err instanceof ApiError && err.status === 403)
+        setProfileError(err instanceof Error ? err.message : 'Could not load your profile.')
+      })
     return () => { cancelled = true }
   }, [userId])
 
@@ -628,6 +642,16 @@ export default function App() {
   }
 
   if (!session) return <AuthPage />
+
+  if (profileError && accessDenied) {
+    return (
+      <AccessEndedPage
+        message={profileError}
+        onSignOut={handleSignOut}
+        onRedeemed={p => { setProfileError(''); setAccessDenied(false); setProfile(p) }}
+      />
+    )
+  }
 
   if (profileError) {
     return (

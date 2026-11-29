@@ -14,12 +14,15 @@ This document describes the tables implemented in `app/models.py`.
 | `maintenance_records` | Maintenance work and optional report/assignee |
 | `ride_location_events` | Location samples recorded during a ride |
 | `audit_logs` | Actor, action, entity and JSONB details |
+| `guest_invitations` | Admin-created invitation codes (hashed) that let non-institute users sign up for a limited time |
 
 ## Constraints
 
 - All primary keys use UUID.
 - `profiles.id` must equal the UUID returned by Supabase Auth.
 - `profiles.role` is `student` or `admin`; `account_status` is `active` or `suspended`.
+- `profiles.user_type` is `institutional` (never expires, `expires_at` NULL) or `guest` (must have `expires_at`). `email` is copied from Supabase Auth for admin screens. Existing rows default to `institutional`.
+- `guest_invitations` stores only a SHA-256 hash of each code. `used_count` can never exceed `max_uses`; `expires_at` is the last moment the code can be redeemed; `duration_days` is how long the guest keeps access after redeeming.
 - Bicycle status: `available`, `reserved`, `in_use`, `maintenance`, `offline`.
 - Ride status: `pending_start`, `active`, `pending_end`, `completed`, `cancelled`.
 - PostgreSQL partial unique indexes allow at most one unfinished ride per user and per bicycle (`pending_start`, `active`, `pending_end`).

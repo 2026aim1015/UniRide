@@ -4,6 +4,16 @@ import { supabase } from '../lib/supabase'
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
 
+/** An API error that remembers the HTTP status, so the app can tell "no access" (403) from "server down". */
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 interface ApiBicycle {
   id: string
   qr_code_id: string
@@ -250,7 +260,7 @@ async function request<T>(
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const detail = body && typeof body.detail === 'string' ? body.detail : ''
-    throw new Error(detail || `Request failed (${response.status}). Please try again.`)
+    throw new ApiError(detail || `Request failed (${response.status}). Please try again.`, response.status)
   }
 
   return response.json() as Promise<T>

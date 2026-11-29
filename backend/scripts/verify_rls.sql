@@ -18,7 +18,8 @@ set local role anon;
 select 'anon' as role, 'bicycles' as tbl, count(*) from public.bicycles
 union all select 'anon', 'rides', count(*) from public.rides
 union all select 'anon', 'profiles', count(*) from public.profiles
-union all select 'anon', 'problem_reports', count(*) from public.problem_reports;
+union all select 'anon', 'problem_reports', count(*) from public.problem_reports
+union all select 'anon', 'guest_invitations', count(*) from public.guest_invitations;
 rollback;
 
 begin;
@@ -27,5 +28,6 @@ select 'authenticated' as role, 'bicycles' as tbl, count(*) from public.bicycles
 union all select 'authenticated', 'rides', count(*) from public.rides
 union all select 'authenticated', 'profiles', count(*) from public.profiles
 union all select 'authenticated', 'maintenance_records', count(*) from public.maintenance_records
-union all select 'authenticated', 'audit_logs', count(*) from public.audit_logs;
+union all select 'authenticated', 'audit_logs', count(*) from public.audit_logs
+union all select 'authenticated', 'guest_invitations', count(*) from public.guest_invitations;
 rollback;
