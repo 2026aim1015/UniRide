@@ -176,7 +176,7 @@ export default function GuestAccessPage() {
               <div style={{ marginTop: 6 }}>✅ The code was emailed to <strong>{created.email}</strong>. Ask them to check the spam folder if it does not arrive.</div>
             )}
             {created.email && !created.email_sent && (
-              <div style={{ marginTop: 6, color: '#b42318' }}>⚠️ The code could not be emailed to {created.email}{created.email_error ? `: ${created.email_error}` : '.'} The invitation is saved, so copy the code below and send it to them yourself.</div>
+              // <div style={{ marginTop: 6, color: '#b42318' }}>⚠️ The code could not be emailed to {created.email}{created.email_error ? `: ${created.email_error}` : '.'} The invitation is saved, so copy the code below and send it to them yourself.</div>
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
               <code style={{ fontSize: 18, letterSpacing: 1, fontWeight: 700, userSelect: 'all' }}>{created.code}</code>
